@@ -1,0 +1,26 @@
+name: tesoreria-eeoc
+
+# Desarrollo: solo la base de datos. El backend corre desde el IDE o con mvn spring-boot:run.
+services:
+  db:
+    image: postgres:16
+    container_name: tesoreria-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB en .env}
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD en .env}
+      TZ: America/Tegucigalpa
+      PGTZ: America/Tegucigalpa
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"   # solo accesible desde tu computadora
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

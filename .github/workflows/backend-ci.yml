@@ -1,0 +1,61 @@
+name: Backend CI
+
+on:
+  push:
+    branches: ["main", "dev", "feature"]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: ["main", "dev", "feature"]
+    paths:
+      - 'backend/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ./backend
+
+    # PostgreSQL efímero solo para las pruebas; GitHub espera a que esté sano.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_password_temporal
+          POSTGRES_DB: tesoreria_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d tesoreria_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      POSTGRES_DB: tesoreria_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ci_password_temporal
+      TESORERIA_JWT_SECRET: secreto_solo_para_ci_0123456789_0123456789_0123456789
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Compilar y probar (Flyway aplica las migraciones)
+        run: mvn -B clean verify
+
+      - name: Verificar que la imagen Docker del backend compila
+        run: docker build -t tesoreria-backend .
